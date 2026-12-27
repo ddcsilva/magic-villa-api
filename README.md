@@ -1,57 +1,83 @@
 # MagicVilla API
 
-[![Build e testes](https://github.com/ddcsilva/MagicVilla-API-Net-Core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ddcsilva/MagicVilla-API-Net-Core/actions/workflows/ci.yml)
+![ASP.NET Core 10](https://img.shields.io/badge/ASP.NET%20Core%2010-57606A?style=flat)
+![SQLite](https://img.shields.io/badge/SQLite-57606A?style=flat)
+[![Build and tests](https://github.com/ddcsilva/MagicVilla-API-Net-Core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ddcsilva/MagicVilla-API-Net-Core/actions/workflows/ci.yml)
 
-API REST para gerenciar um catálogo de vilas de hospedagem. Cada vila tem uma tarifa, área em metros quadrados, capacidade de hóspedes, imagem e comodidades. É possível alterar só a tarifa com JSON Patch ou substituir o cadastro completo com PUT.
+Manage a catalog of vacation villas through a REST API. Each listing includes a rate, floor area, guest capacity, image URL and amenities. Use JSON Patch to change a single rate or PUT to replace an entire listing.
 
-**ASP.NET Core 10** · **Entity Framework Core** · **SQLite** · **Swagger** · **xUnit**
+[Getting started](#getting-started) · [Endpoints](#endpoints) · [Tests](#tests) · [Origin and credits](#origin-and-credits)
 
-## Como executar
+Once the API is running, look up the first of five sample villas in a second terminal.
 
-Com o [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) instalado, rode os comandos abaixo.
+```sh
+curl http://localhost:5162/api/Vilas/1
+```
 
-```bash
+On a fresh database, the response is `200 OK` and includes these fields. The API uses Portuguese field names.
+
+```json
+{
+  "id": 1,
+  "nome": "Vista da Piscina",
+  "tarifa": 1000.0,
+  "metrosQuadrados": 100,
+  "ocupacao": 2
+}
+```
+
+<a id="como-executar"></a>
+
+## Getting started
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run these commands in a terminal.
+
+```sh
 git clone https://github.com/ddcsilva/MagicVilla-API-Net-Core.git
 cd MagicVilla-API-Net-Core
 dotnet run --project src/MagicVilla.API --launch-profile http
 ```
 
-Abra o [Swagger UI](http://localhost:5162/swagger) para testar as rotas ou consulte o [documento OpenAPI](http://localhost:5162/swagger/v1/swagger.json).
+Open [Swagger UI](http://localhost:5162/swagger) to try the endpoints or inspect the [OpenAPI document](http://localhost:5162/swagger/v1/swagger.json).
 
-Na primeira execução em desenvolvimento, o EF Core aplica as migrações e cria `src/MagicVilla.API/magicvilla.db` com cinco vilas. O arquivo fica fora do Git e mantém as alterações entre execuções.
+In development, EF Core applies pending migrations at startup. The first run creates `src/MagicVilla.API/magicvilla.db` and inserts five sample villas. The SQLite file stays out of Git and preserves changes between runs.
 
-## Experimente uma alteração de tarifa
+**Local demo only.** All endpoints, including writes, are open without authentication. The project covers the catalog only. Reservations and payments are outside its scope.
 
-Em outro terminal, consulte a primeira vila. A tarifa inicial da **Vista da Piscina** é 1000.
+<a id="experimente-uma-alteração-de-tarifa"></a>
 
-```bash
-curl http://localhost:5162/api/Vilas/1
-```
+## Change a rate
 
-Para ajustar a tarifa para 850,50, envie uma operação `replace`. A resposta esperada é `204 No Content`. Repita a consulta para conferir o novo valor.
+To change the rate for **Vista da Piscina** from 1000 to 850.50, send a single `replace` operation.
 
-```bash
+```sh
 curl -i -X PATCH http://localhost:5162/api/Vilas/1 \
   -H 'Content-Type: application/json-patch+json' \
   -d '[{"op":"replace","path":"/tarifa","value":850.50}]'
 ```
 
-O PATCH aceita até 20 operações `add`, `remove`, `replace` ou `test` por requisição. Se uma delas falhar ou o resultado for inválido, a API descarta todas as alterações. O ID é imutável.
+Expect `204 No Content`. Repeat the GET request above to verify the new rate.
 
-## Rotas
+PATCH accepts 1–20 operations per request. You can use `add`, `remove`, `replace` and `test` on editable fields. The ID is immutable. If any operation fails or the resulting listing is invalid, the API saves none of the changes.
 
-| Método | Caminho | Operação | Sucesso |
+<a id="rotas"></a>
+
+## Endpoints
+
+| Method | Path | Action | Success |
 | --- | --- | --- | --- |
-| GET | `/api/Vilas` | Listar por ordem de cadastro | `200` |
-| GET | `/api/Vilas/{id}` | Consultar uma vila | `200` |
-| POST | `/api/Vilas` | Cadastrar e obter a URL no cabeçalho `Location` | `201` |
-| PUT | `/api/Vilas/{id}` | Substituir os dados, incluindo no corpo o mesmo ID da rota | `204` |
-| PATCH | `/api/Vilas/{id}` | Alterar campos com JSON Patch | `204` |
-| DELETE | `/api/Vilas/{id}` | Excluir a vila | `204` |
+| GET | `/api/Vilas` | List villas in ascending ID order | `200` |
+| GET | `/api/Vilas/{id}` | Retrieve one villa | `200` |
+| POST | `/api/Vilas` | Create a listing and return its URL in the `Location` header | `201` |
+| PUT | `/api/Vilas/{id}` | Replace a listing. The body ID must match the path ID. | `204` |
+| PATCH | `/api/Vilas/{id}` | Update selected fields with JSON Patch | `204` |
+| DELETE | `/api/Vilas/{id}` | Delete a listing | `204` |
 
-### Exemplo de cadastro
+<a id="exemplo-de-cadastro"></a>
 
-Envie este JSON em `POST /api/Vilas` com `Content-Type: application/json`.
+### Create a villa
+
+Send this body to `POST /api/Vilas` with `Content-Type: application/json`.
 
 ```json
 {
@@ -65,24 +91,36 @@ Envie este JSON em `POST /api/Vilas` com `Content-Type: application/json`.
 }
 ```
 
-- **400** — verifique o ID e os campos obrigatórios. O nome admite até 50 caracteres. Tarifa, área e ocupação devem ser positivas, e a imagem precisa de uma URL válida.
-- **404** — a vila solicitada não existe.
-- **409** — o nome já está cadastrado. A comparação ignora maiúsculas, minúsculas e espaços nas extremidades.
+### Common errors
 
-## Implementação e testes
+| Status | What to check |
+| --- | --- |
+| `400` | Use a positive ID and a nonblank name of up to 50 characters. The rate must be between 0.01 and 999,999,999.99. Floor area and guest capacity must be positive integers. Provide a valid image URL. |
+| `404` | The requested villa does not exist. |
+| `409` | Another villa already has that name. Comparison ignores case and surrounding whitespace. |
+| `415` | For PATCH, set the content type to `application/json-patch+json`. |
 
-O [controller](src/MagicVilla.API/Controllers/VilasController.cs) recebe os DTOs e valida as alterações antes de atualizar a entidade. O [repositório](src/MagicVilla.API/Repository/VilaRepository.cs) faz as consultas assíncronas com EF Core. Um índice único no nome normalizado evita duplicatas mesmo em gravações simultâneas.
+<a id="implementação-e-testes"></a>
 
-```bash
+## Technical decisions
+
+- **Atomic updates.** The [ASP.NET Core controller](src/MagicVilla.API/Controllers/VilasController.cs) applies each patch to a separate data transfer object. It validates the complete result before updating the tracked entity, so a failed operation cannot leave a partial edit.
+- **Unique names.** The [data model](src/MagicVilla.API/Data/MagicVillaContext.cs) defines a unique index on the normalized name. SQLite enforces the rule even when two clients submit the same name concurrently. The [repository](src/MagicVilla.API/Repository/VilaRepository.cs) uses asynchronous EF Core queries and translates the constraint violation into a name conflict.
+
+## Tests
+
+Run the integration suite from the repository root.
+
+```sh
 dotnet test src/MagicVilla.sln -c Release
 ```
 
-Os [testes de integração](src/MagicVilla.Tests/VilasTests.cs) iniciam a API com `WebApplicationFactory` e usam um banco SQLite temporário por teste. Cobrem o ciclo de cadastro e exclusão, as migrações, a validação de dados, os conflitos de nome, a atomicidade do PATCH e os exemplos do Swagger.
+The [xUnit suite](src/MagicVilla.Tests/VilasTests.cs) starts the API with `WebApplicationFactory` and creates a temporary SQLite database for each test. It covers migrations, the full listing lifecycle, input validation, duplicate names, failed patches and the Swagger examples.
 
-## Origem e escopo
+<a id="origem-e-escopo"></a>
 
-O projeto começou em julho de 2023 como exercício do curso [RESTful Web API – The Complete Guide (.NET 7 API), Parte 1](https://www.udemy.com/course/restful-api-with-asp-dot-net-core-web-api/), de Bhrugen Patel (DotNetMastery). A Udemy hoje apresenta a edição atualizada como *RESTful Web API in .NET Core – The Beginners Guide (.NET 10)*.
+## Origin and credits
 
-O [README de 2023](https://github.com/ddcsilva/MagicVilla-API-Net-Core/blob/2e13d77dc02e0963e65d2da5b8f9425bbb3109f6/README.md) registra o escopo do estudo original. A revisão para .NET 10 substituiu o SQL Server LocalDB por SQLite, corrigiu as atualizações e acrescentou testes automatizados com GitHub Actions.
+MagicVilla started in July 2023 as an exercise from [RESTful Web API – The Complete Guide (.NET 7 API), Part 1](https://www.udemy.com/course/restful-api-with-asp-dot-net-core-web-api/) by Bhrugen Patel (DotNetMastery). Udemy now lists the course as *RESTful Web API in .NET Core – The Beginners Guide (.NET 10)*.
 
-O escopo é o catálogo de hospedagens para demonstração local. As rotas de escrita são abertas e a aplicação não inclui autenticação, reservas ou pagamentos.
+The [2023 README](https://github.com/ddcsilva/MagicVilla-API-Net-Core/blob/2e13d77dc02e0963e65d2da5b8f9425bbb3109f6/README.md) records the original study goals. The later .NET 10 revision of this repository replaced SQL Server LocalDB with SQLite for local development, fixed PUT and PATCH behavior, and added integration tests and a [GitHub Actions workflow](.github/workflows/ci.yml).
