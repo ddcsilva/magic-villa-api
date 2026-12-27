@@ -11,8 +11,11 @@ public class MagicVillaContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Vila>().HasData(
-            new Vila()
+        var dataInicial = new DateTime(2023, 7, 6, 21, 52, 19, DateTimeKind.Utc);
+        var vilas = modelBuilder.Entity<Vila>();
+        vilas.HasIndex(v => v.NomeNormalizado).IsUnique();
+        vilas.HasData(
+            new Vila
             {
                 Id = 1,
                 Nome = "Vista da Piscina",
@@ -22,10 +25,10 @@ public class MagicVillaContext : DbContext
                 Ocupacao = 2,
                 UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa1.jpg",
                 Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                DataCriacao = DateTime.Now,
-                DataAtualizacao = DateTime.Now
+                DataCriacao = dataInicial,
+                DataAtualizacao = dataInicial
             },
-            new Vila()
+            new Vila
             {
                 Id = 2,
                 Nome = "Vista do Lago",
@@ -35,10 +38,10 @@ public class MagicVillaContext : DbContext
                 Ocupacao = 4,
                 UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa2.jpg",
                 Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                DataCriacao = DateTime.Now,
-                DataAtualizacao = DateTime.Now
+                DataCriacao = dataInicial,
+                DataAtualizacao = dataInicial
             },
-            new Vila()
+            new Vila
             {
                 Id = 3,
                 Nome = "Vista do Mar",
@@ -48,10 +51,10 @@ public class MagicVillaContext : DbContext
                 Ocupacao = 6,
                 UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa3.jpg",
                 Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                DataCriacao = DateTime.Now,
-                DataAtualizacao = DateTime.Now
+                DataCriacao = dataInicial,
+                DataAtualizacao = dataInicial
             },
-            new Vila()
+            new Vila
             {
                 Id = 4,
                 Nome = "Vista do Jardim",
@@ -61,10 +64,10 @@ public class MagicVillaContext : DbContext
                 Ocupacao = 8,
                 UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa4.jpg",
                 Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                DataCriacao = DateTime.Now,
-                DataAtualizacao = DateTime.Now
+                DataCriacao = dataInicial,
+                DataAtualizacao = dataInicial
             },
-            new Vila()
+            new Vila
             {
                 Id = 5,
                 Nome = "Vista da Montanha",
@@ -74,8 +77,8 @@ public class MagicVillaContext : DbContext
                 Ocupacao = 10,
                 UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa5.jpg",
                 Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                DataCriacao = DateTime.Now,
-                DataAtualizacao = DateTime.Now
+                DataCriacao = dataInicial,
+                DataAtualizacao = dataInicial
             }
         );
     }

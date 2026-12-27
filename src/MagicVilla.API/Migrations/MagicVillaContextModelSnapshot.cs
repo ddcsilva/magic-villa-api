@@ -3,7 +3,6 @@ using System;
 using MagicVilla.API.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -16,48 +15,51 @@ namespace MagicVilla.API.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "7.0.8")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
-
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("MagicVilla.API.Models.Vila", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Comodidade")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("DataAtualizacao")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("DataCriacao")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Detalhes")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("MetrosQuadrados")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nome")
-                        .HasColumnType("nvarchar(max)");
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NomeNormalizado")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Ocupacao")
-                        .HasColumnType("int");
+                        .HasColumnType("INTEGER");
 
-                    b.Property<double>("Tarifa")
-                        .HasColumnType("float");
+                    b.Property<decimal>("Tarifa")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("UrlDaImagem")
-                        .HasColumnType("nvarchar(max)");
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NomeNormalizado")
+                        .IsUnique();
 
                     b.ToTable("Vilas");
 
@@ -66,65 +68,70 @@ namespace MagicVilla.API.Migrations
                         {
                             Id = 1,
                             Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                            DataAtualizacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9702),
-                            DataCriacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9692),
+                            DataAtualizacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
+                            DataCriacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
                             Detalhes = "Vila com vista para a piscina",
                             MetrosQuadrados = 100,
                             Nome = "Vista da Piscina",
+                            NomeNormalizado = "VISTA DA PISCINA",
                             Ocupacao = 2,
-                            Tarifa = 1000.0,
+                            Tarifa = 1000m,
                             UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa1.jpg"
                         },
                         new
                         {
                             Id = 2,
                             Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                            DataAtualizacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9705),
-                            DataCriacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9705),
+                            DataAtualizacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
+                            DataCriacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
                             Detalhes = "Vila com vista para o lago",
                             MetrosQuadrados = 200,
                             Nome = "Vista do Lago",
+                            NomeNormalizado = "VISTA DO LAGO",
                             Ocupacao = 4,
-                            Tarifa = 2000.0,
+                            Tarifa = 2000m,
                             UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa2.jpg"
                         },
                         new
                         {
                             Id = 3,
                             Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                            DataAtualizacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9707),
-                            DataCriacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9707),
+                            DataAtualizacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
+                            DataCriacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
                             Detalhes = "Vila com vista para o mar",
                             MetrosQuadrados = 300,
                             Nome = "Vista do Mar",
+                            NomeNormalizado = "VISTA DO MAR",
                             Ocupacao = 6,
-                            Tarifa = 3000.0,
+                            Tarifa = 3000m,
                             UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa3.jpg"
                         },
                         new
                         {
                             Id = 4,
                             Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                            DataAtualizacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9709),
-                            DataCriacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9709),
+                            DataAtualizacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
+                            DataCriacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
                             Detalhes = "Vila com vista para o jardim",
                             MetrosQuadrados = 400,
                             Nome = "Vista do Jardim",
+                            NomeNormalizado = "VISTA DO JARDIM",
                             Ocupacao = 8,
-                            Tarifa = 4000.0,
+                            Tarifa = 4000m,
                             UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa4.jpg"
                         },
                         new
                         {
                             Id = 5,
                             Comodidade = "Ar condicionado, TV, Frigobar, Cama King Size, Banheira de Hidromassagem",
-                            DataAtualizacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9711),
-                            DataCriacao = new DateTime(2023, 7, 6, 18, 52, 19, 167, DateTimeKind.Local).AddTicks(9711),
+                            DataAtualizacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
+                            DataCriacao = new DateTime(2023, 7, 6, 21, 52, 19, 0, DateTimeKind.Utc),
                             Detalhes = "Vila com vista para a montanha",
                             MetrosQuadrados = 500,
                             Nome = "Vista da Montanha",
+                            NomeNormalizado = "VISTA DA MONTANHA",
                             Ocupacao = 10,
-                            Tarifa = 5000.0,
+                            Tarifa = 5000m,
                             UrlDaImagem = "https://dotnetmastery.com/bluevillaimages/villa5.jpg"
                         });
                 });

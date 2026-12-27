@@ -1,126 +1,113 @@
-using AutoMapper;
+using System.ComponentModel.DataAnnotations;
 using MagicVilla.API.Models;
 using MagicVilla.API.Models.DTO;
 using MagicVilla.API.Repository.Interfaces;
-using Microsoft.AspNetCore.JsonPatch;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace MagicVilla.API.Controllers;
 
-[Route("api/[controller]")]
 [ApiController]
-public class VilasController : ControllerBase
+[Route("api/[controller]")]
+public class VilasController(IVilaRepository repository) : ControllerBase
 {
-    private readonly IVilaRepository _vilaRepository;
-    private readonly IMapper _mapper;
-
-    public VilasController(IVilaRepository vilaRepository, IMapper mapper)
-    {
-        _vilaRepository = vilaRepository;
-        _mapper = mapper;
-    }
-
     [HttpGet]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<VilaDTO>>> ObterVilas()
+    [EndpointSummary("Lista as vilas por ordem de cadastro")]
+    public async Task<ActionResult<IEnumerable<VilaDTO>>> ObterVilas(CancellationToken ct)
     {
-        IEnumerable<Vila> vilas = await _vilaRepository.ObterTodosAsync();
-        return Ok(_mapper.Map<IEnumerable<VilaDTO>>(vilas));
+        var vilas = await repository.ListarAsync(ct);
+        return Ok(vilas.Select(VilaDTO.De).ToList());
     }
 
-    [HttpGet("{id:int}", Name = "ObterVila")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<VilaDTO>> ObterVila(int id)
+    [HttpGet("{id:int}")]
+    [EndpointSummary("Consulta uma vila pelo ID")]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType<VilaDTO>(200)]
+    public async Task<ActionResult<VilaDTO>> ObterVila([Range(1, int.MaxValue)] int id, CancellationToken ct)
     {
-        if (id <= 0) { return BadRequest("Id inválido"); }
-
-        var vila = await _vilaRepository.ObterAsync(v => v.Id == id);
-
-        if (vila == null) return NotFound();
-
-        return Ok(_mapper.Map<VilaDTO>(vila));
+        var vila = await repository.ObterAsync(id, ct);
+        return vila is null ? NotFound() : Ok(VilaDTO.De(vila));
     }
 
     [HttpPost]
-    [ProducesResponseType(StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<VilaDTO>> AdicionarVila([FromBody] CriacaoVilaDTO criacaoDTO)
+    [EndpointSummary("Cadastra uma vila e retorna sua URL no cabeçalho Location")]
+    [ProducesResponseType<VilaDTO>(201)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(409)]
+    public async Task<ActionResult<VilaDTO>> AdicionarVila(DadosVila dados, CancellationToken ct)
     {
-        if (criacaoDTO == null) return BadRequest("Vila inválida");
+        var vila = dados.Criar();
+        await repository.CriarAsync(vila, ct);
+        return CreatedAtAction(nameof(ObterVila), new { id = vila.Id }, VilaDTO.De(vila));
+    }
 
-        if (await _vilaRepository.ObterAsync(v => v.Nome.ToUpper() == criacaoDTO.Nome.ToUpper()) != null)
+    [HttpPut("{id:int}")]
+    [EndpointSummary("Substitui os dados de uma vila")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType(409)]
+    public async Task<IActionResult> AtualizarVila([Range(1, int.MaxValue)] int id, VilaDTO dados, CancellationToken ct)
+    {
+        if (id != dados.Id)
+            return Problem(statusCode: 400, detail: "O ID do corpo deve coincidir com o da URL.");
+
+        var vila = await repository.ObterAsync(id, ct);
+        if (vila is null) return NotFound();
+
+        return await AtualizarAsync(vila, dados, ct);
+    }
+
+    [HttpPatch("{id:int}")]
+    [Consumes("application/json-patch+json")]
+    [EndpointSummary("Aplica uma sequência de alterações à vila")]
+    [EndpointDescription("Use add, remove, replace ou test nos campos editáveis. Até 20 operações por requisição.")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType(409)]
+    [ProducesResponseType(415)]
+    public async Task<IActionResult> AtualizarParcialmenteVila(
+        [Range(1, int.MaxValue)] int id, JsonPatchDocument<DadosVila> patch, CancellationToken ct)
+    {
+        if (patch.Operations.Count is < 1 or > 20 || patch.Operations.Any(op =>
+            op is null || op.op is not ("add" or "remove" or "replace" or "test") ||
+            op.path is not ("/nome" or "/detalhes" or "/tarifa" or "/metrosQuadrados" or
+                "/ocupacao" or "/urlDaImagem" or "/comodidade")))
         {
-            ModelState.AddModelError("Nome", "Vila já cadastrada");
-            return BadRequest(ModelState);
+            return Problem(statusCode: 400, detail: "Quantidade, operação ou caminho de JSON Patch inválido.");
         }
 
-        Vila model = _mapper.Map<Vila>(criacaoDTO);
+        var vila = await repository.ObterAsync(id, ct);
+        if (vila is null) return NotFound();
 
-        await _vilaRepository.CriarAsync(model);
+        // A entidade rastreada só recebe as alterações depois de validar todo o documento.
+        var dados = VilaDTO.De(vila);
+        patch.ApplyTo(dados, erro => ModelState.AddModelError("patch", erro.ErrorMessage));
+        if (!ModelState.IsValid || !TryValidateModel(dados)) return ValidationProblem(ModelState);
 
-        return CreatedAtRoute(nameof(ObterVila), new { id = model.Id }, _mapper.Map<VilaDTO>(model));
+        return await AtualizarAsync(vila, dados, ct);
     }
 
-    [HttpPut("{id:int}", Name = "AtualizarVila")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AtualizarVila(int id, [FromBody] AtualizacaoVilaDTO atualizacaoDTO)
+    private async Task<IActionResult> AtualizarAsync(Vila vila, DadosVila dados, CancellationToken ct)
     {
-        if (atualizacaoDTO == null || id != atualizacaoDTO.Id) return BadRequest("Vila inválida");
-
-        if (atualizacaoDTO.Id <= 0) return BadRequest("Id inválido");
-
-        Vila model = _mapper.Map<Vila>(atualizacaoDTO);
-
-        await _vilaRepository.AtualizarAsync(model);
-
+        dados.AplicarEm(vila);
+        await repository.SalvarAsync(ct);
         return NoContent();
     }
 
-    [HttpDelete("{id:int}", Name = "RemoverVila")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RemoverVila(int id)
+    [HttpDelete("{id:int}")]
+    [EndpointSummary("Exclui uma vila")]
+    [ProducesResponseType(204)]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(404)]
+    public async Task<IActionResult> RemoverVila([Range(1, int.MaxValue)] int id, CancellationToken ct)
     {
-        if (id <= 0) return BadRequest("Id inválido");
+        var vila = await repository.ObterAsync(id, ct);
+        if (vila is null) return NotFound();
 
-        var vila = await _vilaRepository.ObterAsync(v => v.Id == id);
-
-        if (vila == null) return NotFound();
-
-        await _vilaRepository.ExcluirAsync(vila);
-
-        return NoContent();
-    }
-
-    [HttpPatch("{id:int}", Name = "AtualizarParcialmenteVila")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AtualizarParcialmenteVila(int id, [FromBody] JsonPatchDocument<AtualizacaoVilaDTO> patchDTO)
-    {
-        if (patchDTO == null || id <= 0) return BadRequest("Vila inválida");
-
-        var vila = await _vilaRepository.ObterAsync(v => v.Id == id, rastrear: false);
-
-        AtualizacaoVilaDTO vilaDTO = _mapper.Map<AtualizacaoVilaDTO>(vila);
-
-        if (vila == null) return NotFound();
-
-        patchDTO.ApplyTo(vilaDTO, ModelState);
-
-        Vila model = _mapper.Map<Vila>(vilaDTO);
-
-        await _vilaRepository.AtualizarAsync(model);
-
-        if (!ModelState.IsValid) return BadRequest(ModelState);
-
+        await repository.ExcluirAsync(vila, ct);
         return NoContent();
     }
 }

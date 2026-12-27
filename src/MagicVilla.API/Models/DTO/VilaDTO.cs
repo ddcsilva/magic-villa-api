@@ -1,13 +1,21 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace MagicVilla.API.Models.DTO;
 
-public class VilaDTO
+public class VilaDTO : DadosVila
 {
-    public int Id { get; set; }
-    public string Nome { get; set; }
-    public string Detalhes { get; set; }
-    public double Tarifa { get; set; }
-    public int MetrosQuadrados { get; set; }
-    public int Ocupacao { get; set; }
-    public string UrlDaImagem { get; set; }
-    public string Comodidade { get; set; }
+    [Required, Range(1, int.MaxValue)]
+    public int Id { get; init; }
+
+    public static VilaDTO De(Vila vila) => new()
+    {
+        Id = vila.Id,
+        Nome = vila.Nome,
+        Detalhes = vila.Detalhes,
+        Tarifa = vila.Tarifa,
+        MetrosQuadrados = vila.MetrosQuadrados,
+        Ocupacao = vila.Ocupacao,
+        UrlDaImagem = vila.UrlDaImagem,
+        Comodidade = vila.Comodidade
+    };
 }
