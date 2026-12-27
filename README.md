@@ -81,6 +81,8 @@ Os [testes de integração](src/MagicVilla.Tests/VilasTests.cs) iniciam a API co
 
 ## Origem e escopo
 
-O projeto começou em julho de 2023 como exercício de um curso da Udemy sobre APIs com .NET 7, conforme o [README original](https://github.com/ddcsilva/MagicVilla-API-Net-Core/blob/2e13d77dc02e0963e65d2da5b8f9425bbb3109f6/README.md). A revisão para .NET 10 substituiu o SQL Server LocalDB por SQLite, corrigiu as atualizações e acrescentou testes automatizados com GitHub Actions.
+O projeto começou em julho de 2023 como exercício do curso [RESTful Web API – The Complete Guide (.NET 7 API), Parte 1](https://www.udemy.com/course/restful-api-with-asp-dot-net-core-web-api/), de Bhrugen Patel (DotNetMastery). A Udemy hoje apresenta a edição atualizada como *RESTful Web API in .NET Core – The Beginners Guide (.NET 10)*.
+
+O [README de 2023](https://github.com/ddcsilva/MagicVilla-API-Net-Core/blob/2e13d77dc02e0963e65d2da5b8f9425bbb3109f6/README.md) registra o escopo do estudo original. A revisão para .NET 10 substituiu o SQL Server LocalDB por SQLite, corrigiu as atualizações e acrescentou testes automatizados com GitHub Actions.
 
 O escopo é o catálogo de hospedagens para demonstração local. As rotas de escrita são abertas e a aplicação não inclui autenticação, reservas ou pagamentos.
