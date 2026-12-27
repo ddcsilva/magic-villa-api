@@ -1,0 +1,23 @@
+name: Build e testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore src/MagicVilla.sln
+      - run: dotnet build src/MagicVilla.sln -c Release --no-restore --warnaserror
+      - run: dotnet test src/MagicVilla.sln -c Release --no-build
